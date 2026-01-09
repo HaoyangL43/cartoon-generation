@@ -1,0 +1,2104 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>AI动漫头像生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-color: #f5f5f5;
+        }
+
+        /* 头部导航栏 */
+        #header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        #header .logo {
+            font-size: 24px;
+            font-weight: bold;
+            font-family: 'Microsoft YaHei', 'SimHei', sans-serif;
+        }
+
+        #header .nav {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        #header .nav button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        #header .nav button:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+
+        #header .nav button.primary {
+            background-color: white;
+            color: #6a11cb;
+            font-weight: bold;
+        }
+
+        #header .nav button.primary:hover {
+            background-color: #f0f0f0;
+        }
+
+        /* 用户信息 */
+        #user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        #user-info .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #6a11cb;
+            font-weight: bold;
+        }
+
+        /* 主内容区域 */
+        #main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* 侧边栏 */
+        #sidebar {
+            width: 250px;
+            background-color: white;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        #sidebar .sidebar-section {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        #sidebar .sidebar-section h3 {
+            font-size: 16px;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        #sidebar .sidebar-section ul {
+            list-style: none;
+        }
+
+        #sidebar .sidebar-section ul li {
+            padding: 8px 10px;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #666;
+        }
+
+        #sidebar .sidebar-section ul li:hover {
+            background-color: #f0f0f0;
+            color: #6a11cb;
+        }
+
+        #sidebar .sidebar-section ul li.active {
+            background-color: #e6f0ff;
+            color: #6a11cb;
+            font-weight: bold;
+        }
+
+        /* 内容区域 */
+        #content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 确保聊天容器占据剩余空间 */
+        #chat-container {
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* 确保输入区域固定在底部 */
+        #input-area {
+            margin-top: auto;
+            border-top: 1px solid #ddd;
+            border-bottom: none;
+        }
+
+        /* 介绍区域 */
+        #intro {
+            text-align: center;
+            padding: 20px;
+            background-color: #fff5f5;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        #intro h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #333;
+            font-family: 'Microsoft YaHei', 'SimHei', sans-serif;
+        }
+
+        #intro p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        /* 聊天容器 */
+        #chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            background-color: #fff5f5;
+        }
+
+        /* 消息样式 */
+        .message {
+            display: flex;
+            margin-bottom: 15px;
+            max-width: 80%;
+        }
+
+        .user-message {
+            align-self: flex-end;
+        }
+
+        .bot-message {
+            align-self: flex-start;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #ddd;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+
+        .user-message .avatar {
+            margin-right: 0;
+            margin-left: 10px;
+            background-color: #4CAF50;
+        }
+
+        .message-content {
+            padding: 10px;
+            border-radius: 10px;
+            word-wrap: break-word;
+        }
+
+        .user-message .message-content {
+            background-color: #DCF8C6;
+            border-top-right-radius: 0;
+        }
+
+        .bot-message .message-content {
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-top-left-radius: 0;
+        }
+
+        /* 图片预览 */
+        .image-preview {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 8px;
+            margin-top: 5px;
+        }
+
+        /* 加载指示器 */
+        .loading-indicator {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #ccc;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* 输入控制区域 */
+        #input-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        #message-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            font-size: 14px;
+            resize: none;
+        }
+
+        #message-input:focus {
+            outline: none;
+            border-color: #6a11cb;
+            box-shadow: 0 0 0 2px rgba(106, 17, 203, 0.1);
+        }
+
+        /* 按钮样式 */
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background-color: #6a11cb;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #5a0db8;
+        }
+
+        .btn-secondary {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #43a047;
+        }
+
+        .btn-danger {
+            background-color: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #e53935;
+        }
+
+        /* 文件输入 */
+        #file-input {
+            display: none;
+        }
+
+        #upload-btn {
+            padding: 12px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s ease;
+        }
+
+        #upload-btn:hover {
+            background-color: #43a047;
+        }
+
+        #send-btn {
+            padding: 12px 25px;
+            background-color: #6a11cb;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s ease;
+        }
+
+        #send-btn:hover {
+            background-color: #5a0db8;
+        }
+
+        /* 预览区域 */
+        #preview-area {
+            display: none;
+            flex-wrap: wrap;
+            margin: 0 0 15px 0;
+            padding: 15px;
+            background-color: #fafafa;
+            border: 1px solid #e0e0e0;
+            min-height: 0;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        /* 确保输入区域正确布局 */
+        #input-area {
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            border-top: 1px solid #ddd;
+            border-bottom: none;
+            background-color: #f5f5f5;
+            gap: 10px;
+        }
+
+        .thumbnail {
+            max-width: 120px;
+            max-height: 120px;
+            border-radius: 8px;
+            margin: 5px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .thumbnail:hover {
+            border-color: #6a11cb;
+            transform: scale(1.05);
+        }
+
+        /* 模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.show {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            font-size: 24px;
+            color: #333;
+        }
+
+        .close-btn {
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+            transition: color 0.2s ease;
+        }
+
+        .close-btn:hover {
+            color: #333;
+        }
+
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #6a11cb;
+            box-shadow: 0 0 0 2px rgba(106, 17, 203, 0.1);
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 25px;
+        }
+
+        /* 切换表单链接 */
+        .switch-form {
+            color: #6a11cb;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .switch-form:hover {
+            color: #5a0db8;
+        }
+
+        /* 错误消息 */
+        .error-message {
+            color: #f44336;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        /* 成功消息 */
+        .success-message {
+            color: #4CAF50;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        /* 标签按钮组 */
+        .tab-buttons {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #666;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            color: #6a11cb;
+            border-bottom-color: #6a11cb;
+            font-weight: bold;
+        }
+
+        /* 历史记录区域 */
+        #history-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background-color: white;
+            display: none;
+        }
+
+        #history-container.active {
+            display: block;
+        }
+
+        /* 历史记录项 */
+        .history-item {
+            background-color: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .history-item:hover {
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .history-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .history-item-title {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .history-item-date {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .history-item-status {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .history-item-status.success {
+            background-color: #e8f5e8;
+            color: #4CAF50;
+        }
+
+        .history-item-status.failed {
+            background-color: #ffebee;
+            color: #f44336;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+            color: #999;
+        }
+
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        /* 深色主题样式 */
+        body.dark {
+            background-color: #121212;
+            color: #ffffff;
+        }
+
+        body.dark #header {
+            background: linear-gradient(135deg, #2d005a 0%, #1a3c6e 100%);
+        }
+
+        body.dark #sidebar {
+            background-color: #1e1e1e;
+            border-right: 1px solid #333;
+        }
+
+        body.dark #sidebar .sidebar-section {
+            border-bottom: 1px solid #333;
+        }
+
+        body.dark #sidebar .sidebar-section h3 {
+            color: #ffffff;
+        }
+
+        body.dark #sidebar .sidebar-section ul li {
+            color: #cccccc;
+        }
+
+        body.dark #sidebar .sidebar-section ul li:hover {
+            background-color: #333;
+            color: #a57fff;
+        }
+
+        body.dark #sidebar .sidebar-section ul li.active {
+            background-color: #2d005a;
+            color: #a57fff;
+        }
+
+        body.dark #intro {
+            background-color: #1e1e1e;
+            border-bottom: 1px solid #333;
+        }
+
+        body.dark #intro h1 {
+            color: #ffffff;
+        }
+
+        body.dark #intro p {
+            color: #cccccc;
+        }
+
+        body.dark #chat-container {
+            background-color: #1e1e1e;
+        }
+
+        body.dark .bot-message .avatar {
+            background-color: #333;
+        }
+
+        body.dark .bot-message .message-content {
+            background-color: #2d2d2d;
+            border: 1px solid #444;
+            color: #ffffff;
+        }
+
+        body.dark #input-area {
+            background-color: #1e1e1e;
+            border-top: 1px solid #333;
+        }
+
+        body.dark #message-input {
+            background-color: #2d2d2d;
+            border: 1px solid #444;
+            color: #ffffff;
+        }
+
+        body.dark #message-input:focus {
+            border-color: #a57fff;
+            box-shadow: 0 0 0 2px rgba(165, 127, 255, 0.2);
+        }
+
+        body.dark #preview-area {
+            background-color: #1e1e1e;
+            border-top: 1px solid #333;
+        }
+
+        body.dark .modal-content {
+            background-color: #1e1e1e;
+            color: #ffffff;
+        }
+
+        body.dark .modal-header h2 {
+            color: #ffffff;
+        }
+
+        body.dark .form-group label {
+            color: #ffffff;
+        }
+
+        body.dark .form-group input,
+        body.dark .form-group select {
+            background-color: #2d2d2d;
+            border: 1px solid #444;
+            color: #ffffff;
+        }
+
+        body.dark .form-group input:focus,
+        body.dark .form-group select:focus {
+            border-color: #a57fff;
+            box-shadow: 0 0 0 2px rgba(165, 127, 255, 0.2);
+        }
+
+        body.dark #history-container {
+            background-color: #1e1e1e;
+        }
+
+        body.dark .history-item {
+            background-color: #2d2d2d;
+            border: 1px solid #444;
+        }
+
+        body.dark .history-item .history-item-title {
+            color: #ffffff;
+        }
+
+        body.dark .history-item .history-item-date {
+            color: #999;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            #sidebar {
+                width: 100%;
+                display: none;
+            }
+
+            #sidebar.active {
+                display: flex;
+            }
+
+            #main-container {
+                flex-direction: column;
+            }
+
+            .message {
+                max-width: 95%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 头部导航栏 -->
+    <div id="header">
+        <div class="logo">AI动漫头像生成器</div>
+        <div class="nav">
+            <div id="user-info" style="display: none;">
+                <div class="user-avatar" id="user-avatar">U</div>
+                <span id="username-display"></span>
+            </div>
+            <button id="login-btn">登录</button>
+            <button id="register-btn" class="primary">注册</button>
+            <button id="logout-btn" style="display: none;">登出</button>
+        </div>
+    </div>
+
+    <!-- 主内容区域 -->
+    <div id="main-container">
+        <!-- 侧边栏 -->
+        <div id="sidebar">
+            <div class="sidebar-section">
+                <h3>功能菜单</h3>
+                <ul>
+                    <li id="menu-chat" class="active">聊天生成</li>
+                    <li id="menu-history">历史记录</li>
+                    <li id="menu-settings">系统设置</li>
+                    <li id="menu-about">关于我们</li>
+                </ul>
+            </div>
+            <div class="sidebar-section">
+                <h3>快速操作</h3>
+                <ul>
+                    <li id="quick-upload">上传图片</li>
+                    <li id="quick-clear">清空聊天</li>
+                    <li id="quick-export">导出记录</li>
+                </ul>
+            </div>
+            <div class="sidebar-section">
+                <h3>使用指南</h3>
+                <ul>
+                    <li>1. 上传清晰的自拍图片</li>
+                    <li>2. 等待AI处理生成结果</li>
+                    <li>3. 查看和保存生成的头像</li>
+                    <li>4. 可与AI进行交互调整</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 内容区域 -->
+        <div id="content">
+            <!-- 聊天容器 -->
+            <div id="chat-container"></div>
+
+            <!-- 历史记录容器 -->
+            <div id="history-container">
+                <h2>图片生成历史</h2>
+                <div id="history-list"></div>
+            </div>
+
+            <!-- 系统设置容器 -->
+            <div id="settings-container" style="display: none; padding: 20px;">
+                <h2>系统设置</h2>
+                <div class="form-group">
+                    <label>主题</label>
+                    <select id="theme-select">
+                        <option value="light">浅色主题</option>
+                        <option value="dark">深色主题</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>语言</label>
+                    <select id="language-select">
+                        <option value="zh-CN">中文</option>
+                        <option value="en-US">English</option>
+                    </select>
+                </div>
+                <button id="save-settings-btn" class="btn btn-primary">保存设置</button>
+            </div>
+
+            <!-- 关于我们容器 -->
+            <div id="about-container" style="display: none; padding: 20px;">
+                <h2>关于AI动漫头像生成器</h2>
+                <p>这是一个基于华为云FunctionGraph和ModelArts的AI图片生成服务，能够将普通照片转换为精美的动漫风格头像。</p>
+                <h3>技术栈</h3>
+                <ul>
+                    <li>后端：Python Flask + 华为云FunctionGraph</li>
+                    <li>AI模型：ModelArts + DeepSeek-V3</li>
+                    <li>前端：HTML5 + CSS3 + JavaScript</li>
+                </ul>
+                <h3>功能特性</h3>
+                <ul>
+                    <li>✨ AI图片风格转换</li>
+                    <li>💬 智能聊天交互</li>
+                    <li>📚 历史记录管理</li>
+                    <li>👤 用户账号系统</li>
+                    <li>🎨 多种风格选择</li>
+                </ul>
+                <p>版本：1.0.0</p>
+                <p>© 北京理工大学AI动漫头像生成网站</p>
+            </div>
+
+            <!-- 输入区域 -->
+            <div id="input-area">
+                <div id="preview-area"></div>
+                <div id="input-controls">
+                    <button id="upload-btn" class="btn btn-secondary">上传图片</button>
+                    <input type="text" id="message-input" placeholder="输入消息...">
+                    <button id="send-btn" class="btn btn-primary">发送</button>
+                    <input id="file-input" type="file" accept="image/*">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 登录模态框 -->
+    <div id="login-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>用户登录</h2>
+                <span class="close-btn">&times;</span>
+            </div>
+            <div class="error-message" id="login-error"></div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="login-username" required>
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="login-password" required>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="switch-form" id="switch-to-register">没有账号？立即注册</button>
+                    <button type="submit" class="btn btn-primary">登录</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 注册模态框 -->
+    <div id="register-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>用户注册</h2>
+                <span class="close-btn">&times;</span>
+            </div>
+            <div class="error-message" id="register-error"></div>
+            <div class="success-message" id="register-success" style="display: none;"></div>
+            <form id="register-form">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="reg-username" required>
+                </div>
+                <div class="form-group">
+                    <label>邮箱</label>
+                    <input type="email" id="reg-email" required>
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="reg-password" required minlength="6">
+                </div>
+                <div class="form-group">
+                    <label>确认密码</label>
+                    <input type="password" id="reg-confirm-password" required>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="switch-form" id="switch-to-login">已有账号？立即登录</button>
+                    <button type="submit" class="btn btn-primary">注册</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentUser = null;
+        let selectedFile = null;
+        let currentView = 'chat';
+        let chatHistory = [];
+        let historyItems = []; // 保存历史记录数据
+        
+        // 语言映射
+        const translations = {
+            'zh-CN': {
+                'logo': 'AI动漫头像生成器',
+                'menu-chat': '聊天生成',
+                'menu-history': '历史记录',
+                'menu-settings': '系统设置',
+                'menu-about': '关于我们',
+                'quick-upload': '上传图片',
+                'quick-clear': '清空聊天',
+                'quick-export': '导出记录',
+                'guide-1': '1. 上传清晰的自拍图片',
+                'guide-2': '2. 等待AI处理生成结果',
+                'guide-3': '3. 查看和保存生成的头像',
+                'guide-4': '4. 可与AI进行交互调整',
+                'chat-welcome': '欢迎使用动漫头像生成服务！请上传一张图片，我将为您生成动漫风格的头像。',
+                'upload-btn': '上传图片',
+                'message-placeholder': '输入消息...',
+                'send-btn': '发送',
+                'settings-title': '系统设置',
+                'theme-label': '主题',
+                'theme-light': '浅色主题',
+                'theme-dark': '深色主题',
+                'language-label': '语言',
+                'language-zh': '中文',
+                'language-en': 'English',
+                'notifications-label': '通知设置',
+                'notifications-toggle': '接收系统通知',
+                'save-settings': '保存设置',
+                'about-title': '关于AI动漫头像生成器',
+                'about-description': '这是一个基于华为云FunctionGraph和ModelArts的AI图片生成服务，能够将普通照片转换为精美的动漫风格头像。',
+                'tech-stack': '技术栈',
+                'tech-backend': '后端：Python Flask + 华为云FunctionGraph',
+                'tech-ai': 'AI模型：ModelArts + DeepSeek-V3',
+                'tech-frontend': '前端：HTML5 + CSS3 + JavaScript',
+                'features': '功能特性',
+                'feature-1': '✨ AI图片风格转换',
+                'feature-2': '💬 智能聊天交互',
+                'feature-3': '📚 历史记录管理',
+                'feature-4': '👤 用户账号系统',
+                'feature-5': '🎨 多种风格选择',
+                'version': '版本：1.0.0',
+                'copyright': '© 北京理工大学AI动漫头像生成网站',
+                'history-title': '图片生成历史',
+                'history-empty': '暂无历史记录',
+                'history-success': '成功',
+                'history-failed': '失败',
+                'history-view': '查看详情',
+                'login-btn': '登录',
+                'register-btn': '注册',
+                'logout-btn': '登出',
+                'login-modal-title': '用户登录',
+                'login-username': '用户名',
+                'login-password': '密码',
+                'register-modal-title': '用户注册',
+                'register-username': '用户名',
+                'register-email': '邮箱',
+                'register-password': '密码',
+                'register-confirm-password': '确认密码',
+                'switch-to-register': '没有账号？立即注册',
+                'switch-to-login': '已有账号？立即登录',
+                'settings-saved': '设置已保存',
+                'clear-chat-confirm': '确定要清空聊天记录吗？',
+                'clear-chat-success': '聊天记录已清空',
+                'export-chat-success': '聊天记录已导出',
+                'no-message-file': '请输入消息或上传图片',
+                'login-success': '登录成功！欢迎回来！',
+                'logout-success': '已成功登出！',
+                'register-success': '注册成功！请登录',
+                'password-mismatch': '两次输入的密码不一致',
+                'menu-section': '功能菜单',
+                'quick-actions-section': '快速操作',
+                'usage-guide-section': '使用指南'
+            },
+            'en-US': {
+                'logo': 'AI Anime Avatar Generator',
+                'menu-chat': 'Chat Generation',
+                'menu-history': 'History',
+                'menu-settings': 'Settings',
+                'menu-about': 'About Us',
+                'quick-upload': 'Upload Image',
+                'quick-clear': 'Clear Chat',
+                'quick-export': 'Export Chat',
+                'guide-1': '1. Upload a clear selfie',
+                'guide-2': '2. Wait for AI processing',
+                'guide-3': '3. View and save generated avatars',
+                'guide-4': '4. Interact with AI for adjustments',
+                'chat-welcome': 'Welcome to the AI Anime Avatar Generator! Please upload an image and I will generate an anime-style avatar for you.',
+                'upload-btn': 'Upload Image',
+                'message-placeholder': 'Type a message...',
+                'send-btn': 'Send',
+                'settings-title': 'System Settings',
+                'theme-label': 'Theme',
+                'theme-light': 'Light Theme',
+                'theme-dark': 'Dark Theme',
+                'language-label': 'Language',
+                'language-zh': '中文',
+                'language-en': 'English',
+                'notifications-label': 'Notification Settings',
+                'notifications-toggle': 'Receive System Notifications',
+                'save-settings': 'Save Settings',
+                'about-title': 'About AI Anime Avatar Generator',
+                'about-description': 'This is an AI image generation service based on Huawei Cloud FunctionGraph and ModelArts, capable of converting ordinary photos into exquisite anime-style avatars.',
+                'tech-stack': 'Technology Stack',
+                'tech-backend': 'Backend: Python Flask + Huawei Cloud FunctionGraph',
+                'tech-ai': 'AI Model: ModelArts + DeepSeek-V3',
+                'tech-frontend': 'Frontend: HTML5 + CSS3 + JavaScript',
+                'features': 'Features',
+                'feature-1': '✨ AI Image Style Transfer',
+                'feature-2': '💬 Intelligent Chat Interaction',
+                'feature-3': '📚 History Management',
+                'feature-4': '👤 User Account System',
+                'feature-5': '🎨 Multiple Style Options',
+                'version': 'Version: 1.0.0',
+                'copyright': '© Beijing Institute of Technology AI Anime Avatar Generation Website',
+                'history-title': 'Image Generation History',
+                'history-empty': 'No history records',
+                'history-success': 'Success',
+                'history-failed': 'Failed',
+                'history-view': 'View Details',
+                'login-btn': 'Login',
+                'register-btn': 'Register',
+                'logout-btn': 'Logout',
+                'login-modal-title': 'User Login',
+                'login-username': 'Username',
+                'login-password': 'Password',
+                'register-modal-title': 'User Registration',
+                'register-username': 'Username',
+                'register-email': 'Email',
+                'register-password': 'Password',
+                'register-confirm-password': 'Confirm Password',
+                'switch-to-register': "Don't have an account? Register now",
+                'switch-to-login': 'Already have an account? Login now',
+                'settings-saved': 'Settings saved',
+                'clear-chat-confirm': 'Are you sure you want to clear the chat history?',
+                'clear-chat-success': 'Chat history cleared',
+                'export-chat-success': 'Chat history exported',
+                'no-message-file': 'Please enter a message or upload an image',
+                'login-success': 'Login successful! Welcome back!',
+                'logout-success': 'Successfully logged out!',
+                'register-success': 'Registration successful! Please login',
+                'password-mismatch': 'Passwords do not match',
+                'menu-section': 'Function Menu',
+                'quick-actions-section': 'Quick Actions',
+                'usage-guide-section': 'Usage Guide'
+            }
+        };
+        
+        // DOM元素
+        const chatContainer = document.getElementById("chat-container");
+        const messageInput = document.getElementById("message-input");
+        const sendBtn = document.getElementById("send-btn");
+        const uploadBtn = document.getElementById("upload-btn");
+        const fileInput = document.getElementById("file-input");
+        const previewArea = document.getElementById("preview-area");
+        const inputArea = document.getElementById("input-area");
+        
+        // 模态框元素
+        const loginModal = document.getElementById("login-modal");
+        const registerModal = document.getElementById("register-modal");
+        const closeBtns = document.querySelectorAll(".close-btn");
+        
+        // 按钮元素
+        const loginBtn = document.getElementById("login-btn");
+        const registerBtn = document.getElementById("register-btn");
+        const logoutBtn = document.getElementById("logout-btn");
+        const userInfo = document.getElementById("user-info");
+        const usernameDisplay = document.getElementById("username-display");
+        const userAvatar = document.getElementById("user-avatar");
+        
+        // 表单元素
+        const loginForm = document.getElementById("login-form");
+        const registerForm = document.getElementById("register-form");
+        const loginError = document.getElementById("login-error");
+        const registerError = document.getElementById("register-error");
+        const registerSuccess = document.getElementById("register-success");
+        
+        // 菜单元素
+        const menuChat = document.getElementById("menu-chat");
+        const menuHistory = document.getElementById("menu-history");
+        const menuSettings = document.getElementById("menu-settings");
+        const menuAbout = document.getElementById("menu-about");
+        
+        // 容器元素
+        const historyContainer = document.getElementById("history-container");
+        const settingsContainer = document.getElementById("settings-container");
+        const aboutContainer = document.getElementById("about-container");
+        const historyList = document.getElementById("history-list");
+        
+        // 快速操作元素
+        const quickUpload = document.getElementById("quick-upload");
+        const quickClear = document.getElementById("quick-clear");
+        const quickExport = document.getElementById("quick-export");
+        
+        // 设置表单元素
+        const themeSelect = document.getElementById("theme-select");
+        const languageSelect = document.getElementById("language-select");
+        const saveSettingsBtn = document.getElementById("save-settings-btn");
+        
+        // 切换表单按钮
+        const switchToRegister = document.getElementById("switch-to-register");
+        const switchToLogin = document.getElementById("switch-to-login");
+
+        // 初始化
+        function init() {
+            // 绑定事件监听器
+            bindEventListeners();
+            
+            // 检查用户登录状态
+            checkLoginStatus();
+            
+            // 加载设置
+            loadSettings();
+            
+            // 获取设置，确保默认语言是中文
+            let settings = JSON.parse(localStorage.getItem('appSettings') || '{}');
+            if (!settings.language) {
+                settings.language = 'zh-CN';
+                localStorage.setItem('appSettings', JSON.stringify(settings));
+            }
+            const theme = settings.theme || 'light';
+            const language = settings.language;
+            
+            // 切换到聊天视图，确保聊天容器可见
+            switchView('chat');
+            
+            // 应用主题
+            applyTheme(theme);
+            
+            // 初始化欢迎消息（使用翻译映射，确保消息语言正确）
+            addMessage(translations[language]['chat-welcome'], false);
+            
+            // 更新语言（使用try-catch包装，防止错误中断）
+            try {
+                updateLanguage(language);
+            } catch (error) {
+                console.error('Language update error:', error);
+            }
+            
+            // 请求通知权限
+            requestNotificationPermission();
+        }
+
+        // 绑定事件监听器
+        function bindEventListeners() {
+            // 模态框关闭事件
+            closeBtns.forEach(btn => {
+                btn.addEventListener("click", closeAllModals);
+            });
+            
+            // 点击模态框外部关闭
+            window.addEventListener("click", (e) => {
+                if (e.target.classList.contains("modal")) {
+                    closeAllModals();
+                }
+            });
+            
+            // 登录/注册按钮事件
+            loginBtn.addEventListener("click", () => {
+                loginModal.classList.add("show");
+                registerModal.classList.remove("show");
+            });
+            
+            registerBtn.addEventListener("click", () => {
+                registerModal.classList.add("show");
+                loginModal.classList.remove("show");
+            });
+            
+            // 登出按钮事件
+            logoutBtn.addEventListener("click", logout);
+            
+            // 表单提交事件
+            loginForm.addEventListener("submit", handleLogin);
+            registerForm.addEventListener("submit", handleRegister);
+            
+            // 切换表单
+            switchToRegister.addEventListener("click", () => {
+                loginModal.classList.remove("show");
+                registerModal.classList.add("show");
+            });
+            
+            switchToLogin.addEventListener("click", () => {
+                registerModal.classList.remove("show");
+                loginModal.classList.add("show");
+            });
+            
+            // 菜单事件
+            menuChat.addEventListener("click", () => switchView('chat'));
+            menuHistory.addEventListener("click", () => switchView('history'));
+            menuSettings.addEventListener("click", () => switchView('settings'));
+            menuAbout.addEventListener("click", () => switchView('about'));
+            
+            // 快速操作事件
+            quickUpload.addEventListener("click", () => fileInput.click());
+            quickClear.addEventListener("click", clearChat);
+            quickExport.addEventListener("click", exportChat);
+            
+            // 上传图片事件
+            uploadBtn.addEventListener("click", () => fileInput.click());
+            
+            // 文件选择事件
+            fileInput.addEventListener("change", handleFileSelect);
+            
+            // 发送消息事件
+            sendBtn.addEventListener("click", sendMessage);
+            
+            // 按Enter键发送消息
+            messageInput.addEventListener("keypress", (e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+            
+            // 设置保存事件
+            saveSettingsBtn.addEventListener("click", saveSettings);
+        }
+
+        // 关闭所有模态框
+        function closeAllModals() {
+            loginModal.classList.remove("show");
+            registerModal.classList.remove("show");
+            loginError.textContent = "";
+            registerError.textContent = "";
+            registerSuccess.textContent = "";
+        }
+
+        // 检查用户登录状态
+        function checkLoginStatus() {
+            fetch('/api/users/me')
+                .then(response => {
+                    if (response.ok) {
+                        return response.json();
+                    }
+                    throw new Error('未登录');
+                })
+                .then(data => {
+                    if (data.success) {
+                        currentUser = data.user;
+                        updateUserInfo();
+                    }
+                })
+                .catch(error => {
+                    console.log('未登录:', error);
+                });
+        }
+
+        // 更新用户信息显示
+        function updateUserInfo() {
+            if (currentUser) {
+                usernameDisplay.textContent = currentUser.profile.nickname || currentUser.username;
+                userAvatar.textContent = currentUser.username.charAt(0).toUpperCase();
+                userInfo.style.display = 'flex';
+                loginBtn.style.display = 'none';
+                registerBtn.style.display = 'none';
+                logoutBtn.style.display = 'block';
+            } else {
+                userInfo.style.display = 'none';
+                loginBtn.style.display = 'block';
+                registerBtn.style.display = 'block';
+                logoutBtn.style.display = 'none';
+            }
+        }
+
+        // 处理登录
+        function handleLogin(e) {
+            e.preventDefault();
+            loginError.textContent = "";
+            
+            const username = document.getElementById("login-username").value;
+            const password = document.getElementById("login-password").value;
+            
+            // 获取当前语言设置
+            const settings = JSON.parse(localStorage.getItem('appSettings') || '{}');
+            const language = settings.language || 'zh-CN';
+            
+            fetch('/api/users/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ username, password })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    currentUser = data.user;
+                    updateUserInfo();
+                    closeAllModals();
+                    addMessage(translations[language]['login-success'], false);
+                } else {
+                    loginError.textContent = data.error || 'Login failed';
+                }
+            })
+            .catch(error => {
+                loginError.textContent = 'Login failed: ' + error.message;
+            });
+        }
+
+        // 处理注册
+        function handleRegister(e) {
+            e.preventDefault();
+            registerError.textContent = "";
+            registerSuccess.textContent = "";
+            
+            const username = document.getElementById("reg-username").value;
+            const email = document.getElementById("reg-email").value;
+            const password = document.getElementById("reg-password").value;
+            const confirmPassword = document.getElementById("reg-confirm-password").value;
+            
+            // 获取当前语言设置
+            const settings = JSON.parse(localStorage.getItem('appSettings') || '{}');
+            const language = settings.language || 'zh-CN';
+            
+            if (password !== confirmPassword) {
+                registerError.textContent = translations[language]['password-mismatch'];
+                return;
+            }
+            
+            fetch('/api/users/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ username, email, password })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    registerSuccess.textContent = translations[language]['register-success'];
+                    registerForm.reset();
+                    setTimeout(() => {
+                        registerModal.classList.remove("show");
+                        loginModal.classList.add("show");
+                        registerSuccess.textContent = "";
+                    }, 2000);
+                } else {
+                    registerError.textContent = data.error || 'Registration failed';
+                }
+            })
+            .catch(error => {
+                registerError.textContent = 'Registration failed: ' + error.message;
+            });
+        }
+
+        // 登出
+        function logout() {
+            // 获取当前语言设置
+            const settings = JSON.parse(localStorage.getItem('appSettings') || '{}');
+            const language = settings.language || 'zh-CN';
+            
+            fetch('/api/users/logout', {
+                method: 'POST'
+            })
+            .then(() => {
+                currentUser = null;
+                updateUserInfo();
+                addMessage(translations[language]['logout-success'], false);
+            })
+            .catch(error => {
+                console.error('Logout failed:', error);
+            });
+        }
+
+        // 切换视图
+        function switchView(view) {
+            // 移除所有active类
+            [menuChat, menuHistory, menuSettings, menuAbout].forEach(menu => menu.classList.remove('active'));
+            [chatContainer, historyContainer, settingsContainer, aboutContainer].forEach(container => {
+                container.style.display = 'none';
+                container.classList.remove('active');
+            });
+            
+            // 添加当前视图的active类
+            switch(view) {
+                case 'chat':
+                    menuChat.classList.add('active');
+                    chatContainer.style.display = 'flex';
+                    chatContainer.classList.add('active');
+                    currentView = 'chat';
+                    // 显示输入区域
+                    inputArea.style.display = 'flex';
+                    // 只有当有预览内容时才显示预览区域
+                    if (previewArea.children.length > 0) {
+                        previewArea.style.display = 'flex';
+                    } else {
+                        previewArea.style.display = 'none';
+                    }
+                    break;
+                case 'history':
+                    menuHistory.classList.add('active');
+                    historyContainer.style.display = 'block';
+                    historyContainer.classList.add('active');
+                    currentView = 'history';
+                    loadHistory();
+                    // 隐藏输入区域和预览区域
+                    inputArea.style.display = 'none';
+                    previewArea.style.display = 'none';
+                    break;
+                case 'settings':
+                    menuSettings.classList.add('active');
+                    settingsContainer.style.display = 'block';
+                    settingsContainer.classList.add('active');
+                    currentView = 'settings';
+                    // 隐藏输入区域和预览区域
+                    inputArea.style.display = 'none';
+                    previewArea.style.display = 'none';
+                    break;
+                case 'about':
+                    menuAbout.classList.add('active');
+                    aboutContainer.style.display = 'block';
+                    aboutContainer.classList.add('active');
+                    currentView = 'about';
+                    // 隐藏输入区域和预览区域
+                    inputArea.style.display = 'none';
+                    previewArea.style.display = 'none';
+                    break;
+            }
+        }
+
+        // 处理文件选择
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                selectedFile = file;
+                
+                // 显示图片缩略图
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // 清除之前的预览
+                    previewArea.innerHTML = '';
+                    
+                    const img = document.createElement("img");
+                    img.src = e.target.result;
+                    img.className = "thumbnail";
+                    img.alt = file.name;
+                    img.onclick = function() {
+                        // 点击缩略图可删除
+                        previewArea.removeChild(img);
+                        if (selectedFile && selectedFile.name === img.alt) {
+                            selectedFile = null;
+                        }
+                        // 如果预览区域为空，隐藏它
+                        if (previewArea.children.length === 0) {
+                            previewArea.style.display = 'none';
+                        }
+                    };
+                    
+                    previewArea.appendChild(img);
+                    // 显示预览区域
+                    previewArea.style.display = 'flex';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // 添加消息到聊天记录
+        function addMessage(content, isUser = false, isImage = false) {
+            const messageDiv = document.createElement("div");
+            messageDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+            
+            const avatarDiv = document.createElement("div");
+            avatarDiv.className = "avatar";
+            avatarDiv.textContent = isUser ? "您" : "AI";
+            
+            const contentDiv = document.createElement("div");
+            contentDiv.className = "message-content";
+            
+            if (isImage) {
+                const img = document.createElement("img");
+                img.src = content;
+                img.className = "image-preview";
+                img.onclick = function() {
+                    // 点击图片放大查看
+                    openImagePreview(content);
+                };
+                contentDiv.appendChild(img);
+            } else {
+                contentDiv.textContent = content;
+            }
+            
+            if (isUser) {
+                messageDiv.appendChild(contentDiv);
+                messageDiv.appendChild(avatarDiv);
+            } else {
+                messageDiv.appendChild(avatarDiv);
+                messageDiv.appendChild(contentDiv);
+            }
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            
+            // 保存到聊天历史
+            chatHistory.push({
+                id: Date.now(),
+                content: content,
+                isUser: isUser,
+                isImage: isImage,
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        // 发送消息
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            
+            // 获取当前语言设置
+            const settings = JSON.parse(localStorage.getItem('appSettings') || '{}');
+            const language = settings.language || 'zh-CN';
+            
+            // 如果有文字消息，先发送文字
+            if (message) {
+                addMessage(message, true);
+                messageInput.value = "";
+            }
+            
+            // 如果有选中的文件，发送文件
+            if (selectedFile) {
+                // 保存当前选中的文件
+                const currentFile = selectedFile;
+                
+                // 显示用户上传的图片
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    addMessage(e.target.result, true, true);
+                    
+                    // 清除预览区域并隐藏
+                    previewArea.innerHTML = '';
+                    previewArea.style.display = 'none';
+                    
+                    // 开始上传图片到后端
+                    uploadImageToBackend(currentFile);
+                };
+                reader.readAsDataURL(selectedFile);
+                
+                selectedFile = null;
+            } else if (message && !selectedFile) {
+                // 如果只有文字消息，调用chat接口
+                callChatAPI(message);
+            } else if (!message && !selectedFile) {
+                // 如果既没有文字也没有图片，则提示用户
+                alert(translations[language]['no-message-file']);
+            }
+        }
+
+        // 显示加载状态
+        function showLoading() {
+            const loadingDiv = document.createElement("div");
+            loadingDiv.className = "message bot-message";
+            
+            const avatarDiv = document.createElement("div");
+            avatarDiv.className = "avatar";
+            avatarDiv.textContent = "AI";
+            
+            const contentDiv = document.createElement("div");
+            contentDiv.className = "message-content";
+            
+            const loadingIndicator = document.createElement("div");
+            loadingIndicator.className = "loading-indicator";
+            contentDiv.appendChild(loadingIndicator);
+            
+            loadingDiv.appendChild(avatarDiv);
+            loadingDiv.appendChild(contentDiv);
+            
+            const loadingId = "loading-" + Date.now();
+            loadingDiv.id = loadingId;
+            
+            chatContainer.appendChild(loadingDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            
+            return loadingId;
+        }
+
+        // 移除加载状态
+        function removeLoading(loadingId) {
+            const loadingElement = document.getElementById(loadingId);
+            if (loadingElement) {
+                loadingElement.remove();
+            }
+        }
+
+        // 上传图片到后端
+        function uploadImageToBackend(file) {
+            // 显示加载状态
+            const loadingId = showLoading();
+            
+            if (!file) {
+                console.error("No file to upload");
+                removeLoading(loadingId);
+                addMessage("没有选择文件", false);
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append("image", file);
+            
+            console.log("Uploading file:", file.name, file.size, file.type);
+            
+            fetch("/carton/upload", {
+                method: "POST",
+                body: formData,
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(err => Promise.reject(err));
+                }
+                return response.json();
+            })
+            .then(data => {
+                removeLoading(loadingId);
+                
+                if (data.error) {
+                    addMessage("处理失败: " + data.error, false);
+                    return;
+                }
+                
+                // 显示成功消息
+                addMessage("头像生成成功！", false);
+                
+                // 显示生成的图片
+                const base64Image = "data:image/png;base64," + data.results[0];
+                addMessage(base64Image, false, true);
+                
+                // 发送系统通知
+                sendSystemNotification("头像生成成功", "您的动漫头像已经生成完成，可以查看和保存了！");
+            })
+            .catch(error => {
+                console.error('Upload error:', error);
+                removeLoading(loadingId);
+                addMessage("处理失败: " + (error.error || error.message), false);
+            });
+        }
+        
+        // 调用后端chat接口
+        function callChatAPI(message) {
+            const loadingId = showLoading();
+            
+            console.log("Calling chat API with message:", message);
+            
+            fetch("/chat", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ message })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(err => Promise.reject(err));
+                }
+                return response.json();
+            })
+            .then(data => {
+                removeLoading(loadingId);
+                
+                if (data.success && data.data && data.data.choices && data.data.choices[0] && data.data.choices[0].message) {
+                    addMessage(data.data.choices[0].message.content, false);
+                } else {
+                    addMessage("AI未能提供有效回复", false);
+                }
+            })
+            .catch(error => {
+                console.error('Chat API error:', error);
+                removeLoading(loadingId);
+                addMessage("请求失败: " + (error.error || error.message), false);
+            });
+        }
+
+        // 加载历史记录
+        function loadHistory() {
+            fetch('/api/history')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        renderHistory(data.data.items);
+                    }
+                })
+                .catch(error => {
+                    console.error('Failed to load history:', error);
+                    historyList.innerHTML = '<div class="empty-state">加载历史记录失败</div>';
+                });
+        }
+
+        // 渲染历史记录
+        function renderHistory(items) {
+            if (items.length === 0) {
+                historyList.innerHTML = '<div class="empty-state">暂无历史记录</div>';
+                return;
+            }
+            
+            // 保存历史记录到全局变量
+            historyItems = items;
+            
+            historyList.innerHTML = '';
+            
+            items.forEach(item => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                
+                const statusClass = item.status === 'success' ? 'success' : 'failed';
+                
+                historyItem.innerHTML = `
+                    <div class="history-item-header">
+                        <span class="history-item-title">${item.filename}</span>
+                        <span class="history-item-date">${new Date(item.created_at).toLocaleString()}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span class="history-item-status ${statusClass}">${item.status === 'success' ? '成功' : '失败'}</span>
+                        <button class="btn" style="padding: 5px 10px; font-size: 12px;" onclick="viewHistoryDetail('${item.id}')">查看详情</button>
+                    </div>
+                `;
+                
+                historyList.appendChild(historyItem);
+            });
+        }
+
+        // 查看历史详情
+        function viewHistoryDetail(historyId) {
+            console.log('View history detail:', historyId);
+            
+            // 从历史记录中查找对应的记录
+            const historyItem = historyItems.find(item => item.id === historyId);
+            
+            if (historyItem) {
+                // 切换到聊天生成界面
+                switchView('chat');
+                
+                // 显示历史记录信息
+                addMessage(`历史记录详情：${historyItem.filename}`, false);
+                addMessage(`生成时间：${new Date(historyItem.created_at).toLocaleString()}`, false);
+                
+                if (historyItem.status === 'success' && historyItem.result_data) {
+                    // 检查result_data的结构
+                    if (historyItem.result_data.results && Array.isArray(historyItem.result_data.results) && historyItem.result_data.results.length > 0) {
+                        // 提取base64图片数据
+                        const base64Image = "data:image/png;base64," + historyItem.result_data.results[0];
+                        // 显示生成的图片
+                        addMessage("历史生成的图片：", false);
+                        addMessage(base64Image, false, true);
+                    } else if (typeof historyItem.result_data === 'string') {
+                        // 如果result_data是字符串，可能是错误信息
+                        addMessage(`生成结果：${historyItem.result_data}`, false);
+                    } else {
+                        // 其他情况，显示原始数据
+                        addMessage(`生成结果：${JSON.stringify(historyItem.result_data)}`, false);
+                    }
+                } else {
+                    // 生成失败的情况
+                    addMessage(`生成状态：${historyItem.status}`, false);
+                    addMessage(`失败原因：${historyItem.result_data || '未知错误'}`, false);
+                }
+            } else {
+                // 切换到聊天生成界面
+                switchView('chat');
+                addMessage('未找到该历史记录', false);
+            }
+        }
+
+        // 清空聊天记录
+        function clearChat() {
+            const settings = JSON.parse(localStorage.getItem('appSettings') || '{}');
+            const language = settings.language || 'zh-CN';
+            
+            if (confirm(translations[language]['clear-chat-confirm'])) {
+                chatContainer.innerHTML = '';
+                chatHistory = [];
+                addMessage(translations[language]['clear-chat-success'], false);
+            }
+        }
+
+        // 导出聊天记录
+        function exportChat() {
+            const chatData = JSON.stringify(chatHistory, null, 2);
+            const blob = new Blob([chatData], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `chat-history-${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            const settings = JSON.parse(localStorage.getItem('appSettings') || '{}');
+            const language = settings.language || 'zh-CN';
+            addMessage(translations[language]['export-chat-success'], false);
+        }
+
+        // 打开图片预览
+        function openImagePreview(imageUrl) {
+            // 这里可以实现图片预览功能
+            const previewWindow = window.open('', '_blank');
+            previewWindow.document.write(`
+                <html>
+                <head>
+                    <title>图片预览</title>
+                    <style>
+                        body { display: flex; justify-content: center; align-items: center; margin: 0; background: rgba(0,0,0,0.8); }
+                        img { max-width: 90%; max-height: 90vh; border-radius: 10px; }
+                    </style>
+                </head>
+                <body>
+                    <img src="${imageUrl}" onclick="window.close()">
+                </body>
+                </html>
+            `);
+            previewWindow.document.close();
+        }
+
+        // 加载设置
+        function loadSettings() {
+            // 从localStorage加载设置
+            let settings = JSON.parse(localStorage.getItem('appSettings') || '{}');
+            
+            // 确保默认语言是中文
+            if (!settings.language) {
+                settings.language = 'zh-CN';
+                localStorage.setItem('appSettings', JSON.stringify(settings));
+            }
+            
+            themeSelect.value = settings.theme || 'light';
+            languageSelect.value = settings.language;
+        }
+
+        // 更新语言
+        function updateLanguage(language) {
+            const lang = translations[language];
+            
+            // 更新页面元素
+            document.querySelector('.logo').textContent = lang.logo;
+            
+            // 更新菜单
+            document.getElementById('menu-chat').textContent = lang['menu-chat'];
+            document.getElementById('menu-history').textContent = lang['menu-history'];
+            document.getElementById('menu-settings').textContent = lang['menu-settings'];
+            document.getElementById('menu-about').textContent = lang['menu-about'];
+            
+            // 更新快速操作
+            document.getElementById('quick-upload').textContent = lang['quick-upload'];
+            document.getElementById('quick-clear').textContent = lang['quick-clear'];
+            document.getElementById('quick-export').textContent = lang['quick-export'];
+            
+            // 更新使用指南
+            const guides = document.querySelectorAll('#sidebar .sidebar-section:last-child ul li');
+            guides[0].textContent = lang['guide-1'];
+            guides[1].textContent = lang['guide-2'];
+            guides[2].textContent = lang['guide-3'];
+            guides[3].textContent = lang['guide-4'];
+            
+            // 更新侧边栏标题
+            const sidebarSections = document.querySelectorAll('#sidebar .sidebar-section h3');
+            if (sidebarSections.length >= 3) {
+                sidebarSections[0].textContent = lang['menu-section'];
+                sidebarSections[1].textContent = lang['quick-actions-section'];
+                sidebarSections[2].textContent = lang['usage-guide-section'];
+            }
+            
+            // 更新按钮文本
+            document.getElementById('upload-btn').textContent = lang['upload-btn'];
+            document.getElementById('send-btn').textContent = lang['send-btn'];
+            document.getElementById('message-input').placeholder = lang['message-placeholder'];
+            
+            // 更新设置页面
+            document.querySelector('#settings-container h2').textContent = lang['settings-title'];
+            document.querySelector('#settings-container .form-group:nth-child(1) label').textContent = lang['theme-label'];
+            document.querySelector('#settings-container .form-group:nth-child(2) label').textContent = lang['language-label'];
+            document.getElementById('save-settings-btn').textContent = lang['save-settings'];
+            
+            // 更新主题选项
+            const themeSelect = document.getElementById('theme-select');
+            if (themeSelect) {
+                const themeOptions = themeSelect.querySelectorAll('option');
+                if (themeOptions.length >= 2) {
+                    themeOptions[0].textContent = lang['theme-light'];
+                    themeOptions[1].textContent = lang['theme-dark'];
+                }
+            }
+            
+            // 更新语言选项
+            const languageSelect = document.getElementById('language-select');
+            if (languageSelect) {
+                const languageOptions = languageSelect.querySelectorAll('option');
+                if (languageOptions.length >= 2) {
+                    languageOptions[0].textContent = lang['language-zh'];
+                    languageOptions[1].textContent = lang['language-en'];
+                }
+            }
+            
+            // 更新关于页面
+            document.querySelector('#about-container h2').textContent = lang['about-title'];
+            document.querySelector('#about-container p:nth-child(2)').textContent = lang['about-description'];
+            document.querySelector('#about-container h3:nth-child(3)').textContent = lang['tech-stack'];
+            const techList = document.querySelectorAll('#about-container ul:nth-child(4) li');
+            techList[0].textContent = lang['tech-backend'];
+            techList[1].textContent = lang['tech-ai'];
+            techList[2].textContent = lang['tech-frontend'];
+            document.querySelector('#about-container h3:nth-child(5)').textContent = lang['features'];
+            const featureList = document.querySelectorAll('#about-container ul:nth-child(6) li');
+            featureList[0].textContent = lang['feature-1'];
+            featureList[1].textContent = lang['feature-2'];
+            featureList[2].textContent = lang['feature-3'];
+            featureList[3].textContent = lang['feature-4'];
+            featureList[4].textContent = lang['feature-5'];
+            
+            // 更新版本和版权信息
+            const aboutParagraphs = document.querySelectorAll('#about-container p');
+            if (aboutParagraphs.length >= 3) {
+                aboutParagraphs[2].textContent = lang['version'];
+                aboutParagraphs[3].textContent = lang['copyright'];
+            }
+            
+            // 更新历史记录页面
+            document.querySelector('#history-container h2').textContent = lang['history-title'];
+            
+            // 更新登录/注册按钮
+            document.getElementById('login-btn').textContent = lang['login-btn'];
+            document.getElementById('register-btn').textContent = lang['register-btn'];
+            document.getElementById('logout-btn').textContent = lang['logout-btn'];
+            
+            // 更新模态框
+            document.querySelector('#login-modal .modal-header h2').textContent = lang['login-modal-title'];
+            document.querySelector('#login-modal .form-group:nth-child(1) label').textContent = lang['login-username'];
+            document.querySelector('#login-modal .form-group:nth-child(2) label').textContent = lang['login-password'];
+            document.getElementById('switch-to-register').textContent = lang['switch-to-register'];
+            
+            // 更新登录按钮
+            const loginSubmitBtn = document.querySelector('#login-modal button[type="submit"]');
+            if (loginSubmitBtn) {
+                loginSubmitBtn.textContent = lang['login-btn'];
+            }
+            
+            document.querySelector('#register-modal .modal-header h2').textContent = lang['register-modal-title'];
+            document.querySelector('#register-modal .form-group:nth-child(1) label').textContent = lang['register-username'];
+            document.querySelector('#register-modal .form-group:nth-child(2) label').textContent = lang['register-email'];
+            document.querySelector('#register-modal .form-group:nth-child(3) label').textContent = lang['register-password'];
+            document.querySelector('#register-modal .form-group:nth-child(4) label').textContent = lang['register-confirm-password'];
+            document.getElementById('switch-to-login').textContent = lang['switch-to-login'];
+            
+            // 更新注册按钮
+            const registerSubmitBtn = document.querySelector('#register-modal button[type="submit"]');
+            if (registerSubmitBtn) {
+                registerSubmitBtn.textContent = lang['register-btn'];
+            }
+        }
+
+        // 检查浏览器是否支持通知
+        function checkNotificationSupport() {
+            return 'Notification' in window;
+        }
+
+        // 请求通知权限
+        function requestNotificationPermission() {
+            if (checkNotificationSupport()) {
+                Notification.requestPermission().then(function(permission) {
+                    console.log('Notification permission:', permission);
+                });
+            }
+        }
+
+        // 发送系统通知
+        function sendSystemNotification(title, body) {
+            // 获取用户设置
+            const settings = JSON.parse(localStorage.getItem('appSettings') || '{}');
+            
+            // 根据用户设置决定是否发送通知
+            // 用户取消了选项（settings.notifications为false），就不给用户发浏览器消息
+            // 默认是选择选项，发送浏览器消息
+            if (!settings.notifications) {
+                return;
+            }
+            
+            // 检查浏览器是否支持通知以及是否已授权
+            if (checkNotificationSupport() && Notification.permission === 'granted') {
+                new Notification(title, {
+                    body: body,
+                    icon: '/path/to/icon.png' // 可以替换为实际的图标路径
+                });
+            }
+        }
+
+        // 检查浏览器是否支持通知
+        function checkNotificationSupport() {
+            return 'Notification' in window;
+        }
+
+        // 请求通知权限
+        function requestNotificationPermission() {
+            if (checkNotificationSupport()) {
+                Notification.requestPermission().then(function(permission) {
+                    console.log('Notification permission:', permission);
+                });
+            }
+        }
+
+        // 发送系统通知
+        function sendSystemNotification(title, body) {
+            // 检查浏览器是否支持通知以及是否已授权
+            if (checkNotificationSupport() && Notification.permission === 'granted') {
+                new Notification(title, {
+                    body: body,
+                    icon: '/path/to/icon.png' // 可以替换为实际的图标路径
+                });
+            }
+        }
+
+        // 保存设置
+        function saveSettings() {
+            const settings = {
+                theme: themeSelect.value,
+                language: languageSelect.value
+            };
+            
+            localStorage.setItem('appSettings', JSON.stringify(settings));
+            
+            // 应用主题
+            applyTheme(settings.theme);
+            
+            // 应用语言
+            updateLanguage(settings.language);
+            
+            alert(translations[settings.language]['settings-saved']);
+        }
+
+        // 应用主题
+        function applyTheme(theme) {
+            document.body.className = theme;
+            // 这里可以添加更多主题应用逻辑
+        }
+
+        // 初始化
+        window.onload = function() {
+            init();
+        };
+    </script>
+</body>
+
+</html>
